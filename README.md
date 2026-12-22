@@ -1,8 +1,8 @@
 # spar-action
 
 The GitHub Action behind [spar](https://github.com/swiftmade), a self-hosted security platform. It runs
-open-source security scanners in your repository's CI and sends the findings to your spar server. Your
-code never leaves your CI; spar only receives the results.
+open-source security scanners in your repository's CI and leaves the results for your spar server to
+collect. Your code never leaves GitHub; spar only reads the results.
 
 You don't add this action by hand: when you connect a repository to spar, spar opens a PR adding a
 workflow that calls it:
@@ -10,7 +10,6 @@ workflow that calls it:
 ```yaml
 - uses: swiftmade/spar-action@v1
   with:
-    server: https://spar.example.com
     job: ${{ inputs.job }}
 ```
 
@@ -18,13 +17,22 @@ workflow that calls it:
 
 | Input | Required | |
 |---|---|---|
-| `server` | yes | URL of your spar server. |
+| `server` | no | Unused since v1.1: spar collects results itself. Accepted so older workflows keep working. |
 | `job` | no | Set by spar when it starts a scan or a fix through `workflow_dispatch`. |
 
-## Status
+## What it runs
 
-Placeholder: it confirms the connection to spar. Scanning (trivy, opengrep, gitleaks) arrives in the next
-release, under the same `v1` tag, so connected repositories need no changes.
+| Scanner | Finds | Version |
+|---|---|---|
+| [trivy](https://github.com/aquasecurity/trivy) | Vulnerable dependencies (from lockfiles), infrastructure-as-code misconfigurations | 0.77.0 |
+| [opengrep](https://github.com/opengrep/opengrep) | Risky code patterns, with spar's own rules in [`rules/`](rules) (Apache-2.0). On pull requests, only issues the PR introduces | 2.2.0 |
+| [gitleaks](https://github.com/gitleaks/gitleaks) | Leaked secrets. The secret itself never leaves the runner: the results carry only its SHA-256 | 8.30.1 |
+
+Each scanner is downloaded from its GitHub release, checked against a pinned SHA-256, and cached between
+runs. The reports are left as a `spar-results` workflow artifact (kept 7 days) for spar to collect through
+the GitHub API, so nothing in CI needs to reach your spar server.
+
+The rules are tested against deliberately vulnerable samples in [`fixtures/`](fixtures) on every push.
 
 ## License
 
