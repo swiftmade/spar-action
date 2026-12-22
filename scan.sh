@@ -13,7 +13,9 @@ run() { # name, command...
 }
 
 # Dependencies with known vulnerabilities, and infrastructure-as-code misconfigurations.
-run trivy "$SPAR_TOOLS/trivy" fs --scanners vuln,misconfig --format json --output "$OUT/trivy.json" \
+# --list-all-pkgs: every package, not only vulnerable ones, so spar can match them against advisories
+# published after this scan.
+run trivy "$SPAR_TOOLS/trivy" fs --scanners vuln,misconfig --list-all-pkgs --format json --output "$OUT/trivy.json" \
   --cache-dir "$HOME/.cache/spar/trivy" --quiet .
 
 # Code patterns. On pull requests, only issues the PR introduces (needs the full history: fetch-depth 0).

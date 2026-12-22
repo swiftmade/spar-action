@@ -31,6 +31,9 @@ if "CVE-2021-23337" not in vulns:
     problems.append(f"trivy missed CVE-2021-23337 in lodash 4.17.20 (found {sorted(vulns)[:10]})")
 if not misconfigs:
     problems.append("trivy found no Dockerfile misconfiguration")
+packages = {(r.get("Type"), p["Name"], p.get("Version")) for r in trivy.get("Results", []) for p in r.get("Packages") or []}
+if ("npm", "lodash", "4.17.20") not in packages:
+    problems.append(f"trivy did not list the packages (found {sorted(packages)[:10]})")
 
 secrets = json.loads((out / "gitleaks.json").read_text())
 if not any(s["File"].endswith("settings.py") for s in secrets):

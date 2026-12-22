@@ -24,7 +24,7 @@ workflow that calls it:
 
 | Scanner | Finds | Version |
 |---|---|---|
-| [trivy](https://github.com/aquasecurity/trivy) | Vulnerable dependencies (from lockfiles), infrastructure-as-code misconfigurations | 0.77.0 |
+| [trivy](https://github.com/aquasecurity/trivy) | Vulnerable dependencies (from lockfiles), infrastructure-as-code misconfigurations. Also lists every dependency with its version, so spar can match them against advisories published after the scan | 0.77.0 |
 | [opengrep](https://github.com/opengrep/opengrep) | Risky code patterns, with spar's own rules in [`rules/`](rules) (Apache-2.0). On pull requests, only issues the PR introduces | 2.2.0 |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | Leaked secrets. The secret itself never leaves the runner: the results carry only its SHA-256 | 8.30.1 |
 
