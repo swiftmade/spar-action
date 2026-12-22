@@ -56,19 +56,21 @@ PY
 fi
 rm -f "$raw"
 
-python3 - "$OUT/manifest.json" <<PY
+# spar reads the tool statuses; the rest is context for whoever opens the artifact while debugging.
+TRIVY_STATUS=${status[trivy]} OPENGREP_STATUS=${status[opengrep]} GITLEAKS_STATUS=${status[gitleaks]} \
+python3 - "$OUT/manifest.json" <<'PY'
 import json, os, sys
+env = os.environ
 json.dump({
     "schema": 1,
-    "event": os.environ["GITHUB_EVENT_NAME"],
-    "ref": os.environ["GITHUB_REF"],
-    "sha": os.environ["GITHUB_SHA"],
-    "baseSha": os.environ.get("SPAR_BASE_SHA") or None,
-    "job": os.environ.get("SPAR_JOB") or None,
+    "event": env["GITHUB_EVENT_NAME"],
+    "ref": env["GITHUB_REF"],
+    "sha": env["GITHUB_SHA"],
+    "baseSha": env.get("SPAR_BASE_SHA") or None,
+    "job": env.get("SPAR_JOB") or None,
     "tools": {
-        "trivy": {"version": os.environ["SPAR_TRIVY_VERSION"], "status": "${status[trivy]}"},
-        "opengrep": {"version": os.environ["SPAR_OPENGREP_VERSION"], "status": "${status[opengrep]}", "baseline": bool(os.environ.get("SPAR_BASE_SHA"))},
-        "gitleaks": {"version": os.environ["SPAR_GITLEAKS_VERSION"], "status": "${status[gitleaks]}"},
+        tool: {"version": env[f"SPAR_{tool.upper()}_VERSION"], "status": env[f"{tool.upper()}_STATUS"]}
+        for tool in ("trivy", "opengrep", "gitleaks")
     },
 }, open(sys.argv[1], "w"), indent=2)
 PY

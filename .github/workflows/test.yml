@@ -17,9 +17,3 @@ jobs:
           fetch-depth: 0
       - uses: ./
       - run: python3 test/check.py
-      - name: Cache key matches the pinned versions
-        run: |
-          for t in trivy opengrep gitleaks; do
-            v=$(grep -oP "^${t^^}_VERSION=\K.*" install.sh)
-            grep -q "${t}${v}" action.yml || { echo "::error::action.yml cache key does not match ${t} ${v}"; exit 1; }
-          done

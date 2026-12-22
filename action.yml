@@ -15,18 +15,26 @@ inputs:
 runs:
   using: composite
   steps:
+    # Cache keys: the pinned versions (hashFiles cannot read files outside the workspace) and today's date.
+    - name: Cache keys
+      id: keys
+      shell: bash
+      run: |
+        echo "tools=$(grep -v '^#' "$GITHUB_ACTION_PATH/versions.env" | tr '\n' '-')" >> "$GITHUB_OUTPUT"
+        echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
     - name: Restore scanners
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/spar/tools
-        # Must change whenever install.sh pins a new version (hashFiles cannot read files outside the workspace).
-        key: spar-tools-${{ runner.os }}-${{ runner.arch }}-trivy0.77.0-opengrep2.2.0-gitleaks8.30.1
+        key: spar-tools-${{ runner.os }}-${{ runner.arch }}-${{ steps.keys.outputs.tools }}
 
+    # One database per day: trivy refreshes it a few times a day, and a per-run key would upload it every run.
     - name: Restore vulnerability database
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/spar/trivy
-        key: spar-trivy-db-${{ github.run_id }}
+        key: spar-trivy-db-${{ steps.keys.outputs.day }}
         restore-keys: spar-trivy-db-
 
     - name: Install scanners

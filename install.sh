@@ -11,10 +11,8 @@ case "${RUNNER_ARCH:-X64}" in
   *) echo "::error::spar supports X64 and ARM64 runners, not $RUNNER_ARCH"; exit 1 ;;
 esac
 
-# name, version, url, sha256 (per architecture)
-TRIVY_VERSION=0.77.0
-GITLEAKS_VERSION=8.30.1
-OPENGREP_VERSION=2.2.0
+# shellcheck source=versions.env
+source "$GITHUB_ACTION_PATH/versions.env"
 if [ "$arch" = x64 ]; then
   TRIVY_URL="https://github.com/aquasecurity/trivy/releases/download/v$TRIVY_VERSION/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
   TRIVY_SHA=c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
