@@ -22,6 +22,17 @@ if [ -n "${SPAR_BASE_SHA:-}" ]; then baseline=(--baseline-commit "$SPAR_BASE_SHA
 run opengrep "$SPAR_TOOLS/opengrep" scan --config "$GITHUB_ACTION_PATH/rules" --json --output "$OUT/opengrep.json" \
   --disable-version-check "${baseline[@]}" .
 
+# opengrep prefixes rule ids with the rules directory's path (home.runner.work...rules.spar.js.x): keep spar's own id.
+if [ "${status[opengrep]}" = ok ]; then
+  python3 - "$OUT/opengrep.json" <<'PY'
+import json, re, sys
+report = json.load(open(sys.argv[1]))
+for r in report.get("results", []):
+    r["check_id"] = re.sub(r"^.*?(?=spar\.)", "", r["check_id"])
+json.dump(report, open(sys.argv[1], "w"))
+PY
+fi
+
 # Secrets. The raw report holds the secrets themselves, so it stays on the runner: spar only receives a
 # SHA-256 of each secret, enough to recognise the same secret in several files.
 raw="$RUNNER_TEMP/gitleaks-raw.json"
