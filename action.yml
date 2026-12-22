@@ -1,0 +1,21 @@
+name: spar
+description: Runs spar's security scanners and sends the results to your spar server.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  server:
+    description: URL of your spar server
+    required: true
+  job:
+    description: spar job id, set when spar starts a scan or a fix
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    # M1 placeholder. Scanning (trivy, opengrep, gitleaks) and upload to the server arrive in M2.
+    - shell: bash
+      env:
+        SPAR_SERVER: ${{ inputs.server }}
+      run: echo "spar is connected to $SPAR_SERVER. Scanning arrives in the next release."
