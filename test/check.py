@@ -7,9 +7,12 @@ problems = [f"{name} {t['status']}" for name, t in manifest["tools"].items() if 
 
 opengrep = json.loads((out / "opengrep.json").read_text())
 found = {(r["path"], r["start"]["line"], r["check_id"]) for r in opengrep["results"]}
+scanned = opengrep.get("paths", {}).get("scanned", [])
+if not any(p.startswith("fixtures/") for p in scanned):
+    problems.append(f"opengrep scanned no fixture files (scanned: {scanned[:20]})")
 if opengrep.get("errors"):
     problems.append(f"opengrep errors: {json.dumps(opengrep['errors'])[:2000]}")
-for path in pathlib.Path("test/fixtures").rglob("*"):
+for path in pathlib.Path("fixtures").rglob("*"):
     if path.suffix not in {".js", ".py", ".go"}:
         continue
     for n, line in enumerate(path.read_text().splitlines(), 1):
