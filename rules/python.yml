@@ -1,0 +1,65 @@
+# spar starter rules (Apache-2.0). Conservative on purpose: each flags a well-known dangerous pattern.
+rules:
+  - id: spar.python.subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: shell=True with a command that is not a fixed string. If it contains user input, an attacker can run their own commands. Pass an argument list without shell=True.
+    metadata: { cwe: ["CWE-78: Improper Neutralization of Special Elements used in an OS Command"], category: security }
+    patterns:
+      - pattern-either:
+          - pattern: subprocess.$F($CMD, ..., shell=True, ...)
+          - pattern: os.system($CMD)
+          - pattern: os.popen($CMD, ...)
+      - pattern-not: subprocess.$F("...", ..., shell=True, ...)
+      - pattern-not: os.system("...")
+      - pattern-not: os.popen("...", ...)
+
+  - id: spar.python.eval-exec
+    languages: [python]
+    severity: ERROR
+    message: eval()/exec() runs whatever string it is given. If any part comes from user input, this is code injection.
+    metadata: { cwe: ["CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"], category: security }
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: exec($X)
+      - pattern-not: eval("...")
+      - pattern-not: exec("...")
+
+  - id: spar.python.sql-string-building
+    languages: [python]
+    severity: ERROR
+    message: A SQL query built with an f-string, % or concatenation. Pass values as query parameters instead.
+    metadata: { cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command"], category: security }
+    pattern-either:
+      - pattern: $CUR.execute(f"...", ...)
+      - pattern: $CUR.execute("..." % $X, ...)
+      - pattern: $CUR.execute("..." + $X, ...)
+      - pattern: $CUR.execute("...".format(...), ...)
+
+  - id: spar.python.unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: Deserializing untrusted data with pickle or yaml.load can run arbitrary code. Use json, or yaml.safe_load.
+    metadata: { cwe: ["CWE-502: Deserialization of Untrusted Data"], category: security }
+    patterns:
+      - pattern-either:
+          - pattern: pickle.loads(...)
+          - pattern: pickle.load(...)
+          - pattern: yaml.load(...)
+      - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+      - pattern-not: yaml.load(..., Loader=SafeLoader, ...)
+
+  - id: spar.python.tls-verification-disabled
+    languages: [python]
+    severity: WARNING
+    message: TLS certificate checks are turned off (verify=False), so connections can be intercepted.
+    metadata: { cwe: ["CWE-295: Improper Certificate Validation"], category: security }
+    pattern: requests.$F(..., verify=False, ...)
+
+  - id: spar.python.flask-debug
+    languages: [python]
+    severity: WARNING
+    message: Flask's debug mode exposes an interactive console that runs code. Never enable it in production.
+    metadata: { cwe: ["CWE-489: Active Debug Code"], category: security }
+    pattern: $APP.run(..., debug=True, ...)

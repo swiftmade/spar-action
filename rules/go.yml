@@ -1,0 +1,29 @@
+# spar starter rules (Apache-2.0). Conservative on purpose: each flags a well-known dangerous pattern.
+rules:
+  - id: spar.go.tls-insecure-skip-verify
+    languages: [go]
+    severity: WARNING
+    message: InsecureSkipVerify turns off TLS certificate checks, so connections can be intercepted.
+    metadata: { cwe: ["CWE-295: Improper Certificate Validation"], category: security }
+    pattern: "tls.Config{..., InsecureSkipVerify: true, ...}"
+
+  - id: spar.go.sql-string-building
+    languages: [go]
+    severity: ERROR
+    message: A SQL query built with fmt.Sprintf or concatenation. Pass values as query parameters instead.
+    metadata: { cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command"], category: security }
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$M(fmt.Sprintf(...), ...)
+          - pattern: $DB.$M("..." + $X, ...)
+      - metavariable-regex: { metavariable: $M, regex: '^(Query|QueryRow|Exec|QueryContext|QueryRowContext|ExecContext)$' }
+
+  - id: spar.go.shell-command-from-variable
+    languages: [go]
+    severity: ERROR
+    message: A shell command built from a variable. If it contains user input, an attacker can run their own commands. Call the program directly with an argument list.
+    metadata: { cwe: ["CWE-78: Improper Neutralization of Special Elements used in an OS Command"], category: security }
+    patterns:
+      - pattern: exec.Command($SH, "-c", $CMD, ...)
+      - metavariable-regex: { metavariable: $SH, regex: '^"(sh|bash|/bin/sh|/bin/bash)"$' }
+      - pattern-not: exec.Command($SH, "-c", "...", ...)

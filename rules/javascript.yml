@@ -1,0 +1,70 @@
+# spar starter rules (Apache-2.0). Conservative on purpose: each flags a well-known dangerous pattern.
+rules:
+  - id: spar.js.eval-with-expression
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: eval() runs whatever string it is given. If any part comes from user input, this is code injection.
+    metadata: { cwe: ["CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code"], category: security }
+    patterns:
+      - pattern-either:
+          - pattern: eval($X)
+          - pattern: new Function(..., $X)
+      - pattern-not: eval("...")
+      - pattern-not: new Function(..., "...")
+
+  - id: spar.js.child-process-shell-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A shell command built from a variable. If it contains user input, an attacker can run their own commands. Use execFile/spawn with an argument array.
+    metadata: { cwe: ["CWE-78: Improper Neutralization of Special Elements used in an OS Command"], category: security }
+    patterns:
+      - pattern-either:
+          - pattern: $CP.exec($CMD, ...)
+          - pattern: $CP.execSync($CMD, ...)
+          - pattern: exec($CMD, ...)
+          - pattern: execSync($CMD, ...)
+      - pattern-not: $CP.exec("...", ...)
+      - pattern-not: $CP.execSync("...", ...)
+      - pattern-not: exec("...", ...)
+      - pattern-not: execSync("...", ...)
+      - metavariable-pattern:
+          metavariable: $CMD
+          patterns:
+            - pattern-either:
+                - pattern: "`...${...}...`"
+                - pattern: $A + $B
+
+  - id: spar.js.sql-string-building
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: A SQL query built by string concatenation or a template literal. Pass values as query parameters instead.
+    metadata: { cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command"], category: security }
+    patterns:
+      - pattern-either:
+          - pattern: $DB.query("..." + $X, ...)
+          - pattern: $DB.query(`...${$X}...`, ...)
+          - pattern: $DB.execute("..." + $X, ...)
+          - pattern: $DB.execute(`...${$X}...`, ...)
+          - pattern: $DB.raw("..." + $X, ...)
+          - pattern: $DB.raw(`...${$X}...`, ...)
+
+  - id: spar.js.tls-verification-disabled
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: TLS certificate checks are turned off, so connections can be intercepted.
+    metadata: { cwe: ["CWE-295: Improper Certificate Validation"], category: security }
+    pattern-either:
+      - pattern: "{..., rejectUnauthorized: false, ...}"
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+
+  - id: spar.js.inner-html-from-variable
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Setting innerHTML from a variable can inject attacker-controlled HTML (XSS). Use textContent, or sanitize first.
+    metadata: { cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation"], category: security }
+    patterns:
+      - pattern-either:
+          - pattern: $EL.innerHTML = $X
+          - pattern: $EL.outerHTML = $X
+      - pattern-not: $EL.innerHTML = "..."
+      - pattern-not: $EL.outerHTML = "..."
