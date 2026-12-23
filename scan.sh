@@ -14,9 +14,15 @@ run() { # name, command...
 
 # Dependencies with known vulnerabilities, and infrastructure-as-code misconfigurations.
 # --list-all-pkgs: every package, not only vulnerable ones, so spar can match them against advisories
-# published after this scan.
-run trivy "$SPAR_TOOLS/trivy" fs --scanners vuln,misconfig --list-all-pkgs --format json --output "$OUT/trivy.json" \
+# published after this scan. Development dependencies too, marked as such: spar puts those aside.
+run trivy "$SPAR_TOOLS/trivy" fs --scanners vuln,misconfig --list-all-pkgs --include-dev-deps --format json --output "$OUT/trivy.json" \
   --cache-dir "$HOME/.cache/spar/trivy" --quiet .
+
+# Where the code imports those packages: names, files and line numbers. Only a convenience, so a failure is
+# a warning and spar shows nothing about it.
+if [ "${status[trivy]}" = ok ]; then
+  python3 -I "$GITHUB_ACTION_PATH/usage.py" "$OUT/trivy.json" "$OUT/usage.json" || { rm -f "$OUT/usage.json"; echo "::warning::Looking up where packages are used failed"; }
+fi
 
 # Code patterns. On pull requests, only issues the PR introduces (needs the full history: fetch-depth 0).
 baseline=()

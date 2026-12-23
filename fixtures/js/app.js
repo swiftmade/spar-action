@@ -13,4 +13,18 @@ function run(userInput, db, el) {
   el.innerHTML = userInput; // expect: spar.js.inner-html-from-variable
   el.innerHTML = '<b>static</b>'; // fine
 }
+
+function page(url, id, el, html) {
+  window.location.href = url; // expect: spar.js.navigate-to-variable
+  window.open(url, '_blank', 'noopener,noreferrer'); // expect: spar.js.navigate-to-variable
+  location.assign(`${url}?next=1`); // expect: spar.js.navigate-to-variable
+  window.location.href = '/login'; // fine
+  window.location.href = `/orders/${id}`; // fine: always on this site
+  window.open('https://example.com/' + id); // fine
+  window.location.href = window.location.pathname; // fine
+  el.insertAdjacentHTML('beforeend', html); // expect: spar.js.html-from-variable
+  el.insertAdjacentHTML('beforeend', DOMPurify.sanitize(html)); // fine
+  document.write(html); // expect: spar.js.html-from-variable
+  document.write('<p>hi</p>'); // fine
+}
 module.exports = { run };

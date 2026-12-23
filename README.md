@@ -2,7 +2,8 @@
 
 The GitHub Action behind [spar](https://github.com/swiftmade), a self-hosted security platform. It runs
 open-source security scanners in your repository's CI and leaves the results for your spar server to
-collect. Your code never leaves GitHub; spar only reads the results.
+collect. The results hold what the scanners report: package names, file paths, line numbers and, for code
+findings, the lines concerned. The rest of your code stays on GitHub.
 
 You don't add this action by hand: when you connect a repository to spar, spar opens a PR adding a
 workflow that calls it:
@@ -27,6 +28,9 @@ workflow that calls it:
 | [trivy](https://github.com/aquasecurity/trivy) | Vulnerable dependencies (from lockfiles), infrastructure-as-code misconfigurations. Also lists every dependency with its version, so spar can match them against advisories published after the scan | 0.77.0 |
 | [opengrep](https://github.com/opengrep/opengrep) | Risky code patterns, with spar's own rules in [`rules/`](rules) (Apache-2.0). On pull requests, only issues the PR introduces | 2.2.0 |
 | [gitleaks](https://github.com/gitleaks/gitleaks) | Leaked secrets. The secret itself never leaves the runner: the results carry only its SHA-256 | 8.30.1 |
+
+It also looks up where your JavaScript, TypeScript, Python and Go code imports its dependencies
+([`usage.py`](usage.py)): file paths and line numbers only.
 
 Each scanner is downloaded from its GitHub release, checked against a pinned SHA-256, and cached between
 runs. The reports are left as a `spar-results` workflow artifact (kept 7 days) for spar to collect through

@@ -68,3 +68,38 @@ rules:
           - pattern: $EL.outerHTML = $X
       - pattern-not: $EL.innerHTML = "..."
       - pattern-not: $EL.outerHTML = "..."
+      - pattern-not: $EL.innerHTML = ``
+      - pattern-not: $EL.outerHTML = ``
+
+  - id: spar.js.html-from-variable
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: HTML built from a variable is put into the page. If any of it comes from a user, they can run scripts as whoever is looking (XSS). Render it as text, or sanitize it first, for example with DOMPurify.
+    metadata: { cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation"], category: security }
+    patterns:
+      - pattern-either:
+          - pattern: "<$TAG ... dangerouslySetInnerHTML={{__html: $X}} ... />"
+          - pattern: $EL.insertAdjacentHTML($WHERE, $X)
+          - pattern: document.write($X)
+          - pattern: document.writeln($X)
+      - metavariable-regex: { metavariable: $X, regex: "^(?![\"'])(?!.*(?i:saniti[sz]e|purify)).+" }
+
+  - id: spar.js.navigate-to-variable
+    languages: [javascript, typescript]
+    severity: INFO
+    message: "The browser is sent to an address held in a variable. If a user can choose it, a javascript: address runs their script in your page (XSS), and any other sends people to a site of their choice. Check that it starts with https:// or is a path on your own site. If it only ever comes from your own code, ignore this."
+    metadata: { cwe: ["CWE-79: Improper Neutralization of Input During Web Page Generation", "CWE-601: URL Redirection to Untrusted Site"], category: security }
+    patterns:
+      - pattern-either:
+          - pattern: window.location.href = $X
+          - pattern: window.location = $X
+          - pattern: document.location = $X
+          - pattern: document.location.href = $X
+          - pattern: location.href = $X
+          - pattern: window.location.assign($X)
+          - pattern: window.location.replace($X)
+          - pattern: location.assign($X)
+          - pattern: location.replace($X)
+          - pattern: window.open($X, ...)
+      # Not when it starts with fixed text, which decides where it goes, nor when it is the current address.
+      - metavariable-regex: { metavariable: $X, regex: "^(?![\"'])(?!`(?!\\$\\{))(?!(window\\.|document\\.)?location\\b)(?!(window\\.)?URL\\.createObjectURL).+" }

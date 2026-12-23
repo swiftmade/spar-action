@@ -13,7 +13,7 @@ if not any(p.startswith("fixtures/") for p in scanned):
 if opengrep.get("errors"):
     problems.append(f"opengrep errors: {json.dumps(opengrep['errors'])[:2000]}")
 for path in pathlib.Path("fixtures").rglob("*"):
-    if path.suffix not in {".js", ".py", ".go"}:
+    if path.suffix not in {".js", ".tsx", ".py", ".go"}:
         continue
     for n, line in enumerate(path.read_text().splitlines(), 1):
         m = re.search(r"expect: (\S+)", line)
@@ -34,6 +34,11 @@ if not misconfigs:
 packages = {(r.get("Type"), p["Name"], p.get("Version")) for r in trivy.get("Results", []) for p in r.get("Packages") or []}
 if ("npm", "lodash", "4.17.20") not in packages:
     problems.append(f"trivy did not list the packages (found {sorted(packages)[:10]})")
+
+usage = json.loads((out / "usage.json").read_text())
+lodash = [p for p in usage["packages"] if p["name"] == "lodash"]
+if not lodash or lodash[0]["places"] != [{"file": "fixtures/js/View.tsx", "line": 1}]:
+    problems.append(f"usage.py did not find where lodash is imported (found {usage})")
 
 secrets = json.loads((out / "gitleaks.json").read_text())
 if not any(s["File"].endswith("settings.py") for s in secrets):
