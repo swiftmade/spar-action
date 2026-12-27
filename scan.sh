@@ -64,8 +64,16 @@ PY
 fi
 rm -f "$raw"
 
-# spar reads the tool statuses; the rest is context for whoever opens the artifact while debugging.
-TRIVY_STATUS=${status[trivy]} OPENGREP_STATUS=${status[opengrep]} GITLEAKS_STATUS=${status[gitleaks]} \
+# Secrets that were deleted from the code but are still in git history. spar tells them apart by what is in the code,
+# so only after a complete look at that.
+history=
+if [ -s "$OUT/gitleaks.json" ]; then
+  "$GITHUB_ACTION_PATH/history.sh"
+  case $? in 0) history=ok ;; 3) history=shallow ;; 4) ;; *) history=failed ;; esac
+fi
+
+# spar reads the statuses of the tools and of history; the rest is context for whoever opens the artifact while debugging.
+TRIVY_STATUS=${status[trivy]} OPENGREP_STATUS=${status[opengrep]} GITLEAKS_STATUS=${status[gitleaks]} HISTORY_STATUS=$history \
 python3 - "$OUT/manifest.json" <<'PY'
 import json, os, sys
 env = os.environ
@@ -80,6 +88,7 @@ json.dump({
         tool: {"version": env[f"SPAR_{tool.upper()}_VERSION"], "status": env[f"{tool.upper()}_STATUS"]}
         for tool in ("trivy", "opengrep", "gitleaks")
     },
+    "history": env["HISTORY_STATUS"] or None,  # ok, shallow or failed; null when it was not due
 }, open(sys.argv[1], "w"), indent=2)
 PY
 echo "spar: trivy ${status[trivy]}, opengrep ${status[opengrep]}, gitleaks ${status[gitleaks]}"

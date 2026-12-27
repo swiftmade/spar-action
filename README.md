@@ -27,7 +27,12 @@ workflow that calls it:
 |---|---|---|
 | [trivy](https://github.com/aquasecurity/trivy) | Vulnerable dependencies (from lockfiles), infrastructure-as-code misconfigurations. Also lists every dependency with its version, so spar can match them against advisories published after the scan | 0.77.0 |
 | [opengrep](https://github.com/opengrep/opengrep) | Risky code patterns, with spar's own rules in [`rules/`](rules) (Apache-2.0). On pull requests, only issues the PR introduces | 2.2.0 |
-| [gitleaks](https://github.com/gitleaks/gitleaks) | Leaked secrets. The secret itself never leaves the runner: the results carry only its SHA-256 | 8.30.1 |
+| [gitleaks](https://github.com/gitleaks/gitleaks) | Leaked secrets. The secret itself never leaves the runner: the results carry only its SHA-256. On the weekly scan also those that are only in git history | 8.30.1 |
+
+Only the weekly scan (`schedule`) looks at git history, and only when it is checked out in full (`fetch-depth: 0`), as
+in the workflow spar proposes. For each secret in it, the results carry the first commit it was in, its date and the
+files it was ever in, but not who made it ([`history.sh`](history.sh), [`history.py`](history.py)). If that fails or takes
+over 20 minutes, the other results are complete without it, and `manifest.json` says so.
 
 It also looks up where your JavaScript, TypeScript, Python and Go code imports its dependencies
 ([`usage.py`](usage.py)): file paths and line numbers only.
